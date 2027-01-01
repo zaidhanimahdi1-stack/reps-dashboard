@@ -1,10 +1,10 @@
 // State API for the reps dashboard (Supabase Edge Function "state", verify_jwt = false).
 //   GET  ?js=1  -> window.__SEED=<json>;   (loaded by index.html as a <script>)
 //   GET         -> JSON state
-//   PUT         -> save state. Header X-Write-Token must equal the secret WRITE_TOKEN.
-//                  Header X-Base-Ts = ts the page was loaded with (409 on mismatch).
+//   PUT         -> save state. Header X-Write-Token must match the stored SHA-256 hash (table app_config, key write_token_sha256)
+//                  or the optional env secret WRITE_TOKEN. Header X-Base-Ts = ts the page was loaded with (409 on mismatch).
 // The very first save is allowed without a token ONLY while the table is empty (initial migration).
-// Tables: app_state(id=1, ts, data jsonb) and app_state_backups (last 20 versions); RLS on, no policies.
+// Tables: app_state(id=1, ts, data jsonb), app_state_backups (last 20 versions), app_config; RLS on, no policies.
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TOKEN = Deno.env.get("WRITE_TOKEN") ?? "";
@@ -23,6 +23,17 @@ function same(a: string, b: string) {
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
+}
+async function tokenOk(tok: string) {
+  if (!tok) return false;
+  if (TOKEN && same(tok, TOKEN)) return true;
+  const r = await rest("app_config?key=eq.write_token_sha256&select=value");
+  const a = r.ok ? await r.json() : [];
+  const h = a[0]?.value;
+  if (!h) return false;
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tok));
+  const hex = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return same(hex, h);
 }
 async function current() {
   const r = await rest("app_state?id=eq.1&select=ts,data");
@@ -46,12 +57,14 @@ Deno.serve(async (req) => {
       return st ? json(st) : json({ error: "empty" }, 404);
     }
     if (req.method === "PUT") {
+      // read the whole body first so early error replies never leave a large upload hanging
+      const raw = await req.text();
       const row = await current();
       const tok = req.headers.get("x-write-token") || "";
       const open = !row; // initial migration only
-      if (!open && !(TOKEN && same(tok, TOKEN))) return json({ error: "forbidden" }, 403);
+      if (!open && !(await tokenOk(tok))) return json({ error: "forbidden" }, 403);
       let body: any;
-      try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+      try { body = JSON.parse(raw); } catch { return json({ error: "bad json" }, 400); }
       if (!body || typeof body !== "object" || !body.quarters || !Array.isArray(body.reps)) return json({ error: "invalid state" }, 400);
       if (row) {
         const base = +(req.headers.get("x-base-ts") || 0);
