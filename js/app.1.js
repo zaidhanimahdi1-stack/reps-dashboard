@@ -26,7 +26,7 @@ function planOf(rp,q){if(!rp.plan)rp.plan={};if(!rp.plan[q])rp.plan[q]=clone(S.q
 function myRep(){return S.reps.filter(function(r){return r.id===ME})[0]||null}
 function curRep(){return ADMIN?(S.reps[SEL]||null):myRep()}
 function setPath(p,v){var a=p.split("."),o=S;for(var i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v}
-function chk(k,v){var kk="rd|"+(ME||"x")+"|"+k;try{if(v===undefined)return localStorage.getItem(kk)||"";localStorage.setItem(kk,v)}catch(e){return""}}
+function chk(k,v){var kk="rd|"+(ME||"x")+"|"+k;try{if(v===undefined)return localStorage.getItem(kk)||"";localStorage.setItem(kk,v);if(ME&&window.KHS&&KHS.onSet)KHS.onSet(ME,k,v)}catch(e){return""}}
 function resizeImg(file,cb,mx0,q0){
  var r=new FileReader();
  r.onload=function(){
@@ -133,8 +133,8 @@ function idbDel(id,cb){idbOpen(function(d){if(!d)return cb();
  try{var tx=d.transaction("p","readwrite");tx.objectStore("p").delete(id);tx.oncomplete=function(){cb()};tx.onerror=function(){cb()}}catch(e){cb()}})}
 function refreshPH(cb){idbAll(function(a){PH=a;if(cb)cb()})}
 function phFor(kind){var mk=QK()+"|"+MI;return PH.filter(function(x){return x.rep===ME&&x.mk===mk&&x.kind===kind})}
-function addPhoto(rec){rec.rep=ME;rec.mk=QK()+"|"+MI;rec.ts=Date.now();
- idbAdd(rec,function(ok){refreshPH(function(){render();if(!ok){var m=$("phMsg")||$("adMsg");if(m)m.textContent="تعذر حفظ الصورة على هذا الجهاز"}})})}
+function addPhoto(rec){rec.rep=ME;rec.mk=QK()+"|"+MI;rec.ts=Date.now();if(window.KHS&&KHS.enabled)rec.sid=KHS.sid(ME);
+ idbAdd(rec,function(ok){refreshPH(function(){if(ok&&rec.sid)KHS.photo(rec.sid);render();if(!ok){var m=$("phMsg")||$("adMsg");if(m)m.textContent="تعذر حفظ الصورة على هذا الجهاز"}})})}
 function mslCount(it){return +chk("msl:"+QK()+":"+MI+":"+it.id)||0}
 function monthChips(plan){return '<div class="chips">'+plan.months.map(function(x,i){return '<button class="chip" data-mi="'+i+'" aria-pressed="'+(i===MI)+'">'+esc(x.n)+'</button>'}).join("")+'</div>'}
 function mslPage(plan){
@@ -201,7 +201,7 @@ function mergeCust(rp,list){
  var n=0;list.forEach(function(x){var k=(x.name+"|"+x.phone).toLowerCase();if(!seen[k]){seen[k]=1;rp.cust.push(x);n++}});
  return n}
 function textRows(tx){return tx.split(/\r?\n/).filter(function(l){return l.trim()}).map(function(l){return l.indexOf("\t")>-1?l.split("\t"):l.split(/[,;،]/)})}
-function getPros(){try{return JSON.parse(chk("pros")||"[]")}catch(e){return[]}}
+function getPros(){var a=[];try{a=JSON.parse(chk("pros")||"[]")}catch(e){}return(window.KHS&&KHS.overlay)?KHS.overlay(a):a}
 function setPros(a){chk("pros",JSON.stringify(a))}
 function pText(rp){var L=["KHCRM v1","مندوب: "+rp.name];
  getPros().forEach(function(p,i){L.push((i+1)+"|"+cl(p.name)+"|"+cl(p.phone)+"|"+cl(p.area)+"|"+p.status+"|"+cl(p.note))});
@@ -320,7 +320,7 @@ function accH(id,title,body,sub,def){var o=OPEN[id]===undefined?!!def:OPEN[id];
  return '<details class="acc" data-acc="'+id+'"'+(o?' open':'')+'><summary><span>'+title+(sub?'<small>'+sub+'</small>':'')+'</span></summary><div class="in">'+body+'</div></details>'}
 function emptyH(ic,t){return '<div class="empty">'+IC[ic]+'<div>'+t+'</div></div>'}
 function qChips(){return '<div class="chips">'+Object.keys(S.quarters).map(function(k){return '<button class="chip" data-q="'+esc(k)+'" aria-pressed="'+(k===S.cur)+'">'+esc(k)+'</button>'}).join("")+'</div>'}
-function unsentN(){return getPros().filter(function(p){return !p.sent}).length}
+function unsentN(){if(window.KHS&&KHS.enabled)return 0;return getPros().filter(function(p){return !p.sent}).length}
 function navHtml(){
  var L=ADMIN?(SALESONLY?[["s-v","المبيعات","v"]]:[["s-t","المندوبين","u"],["s-v","المبيعات","v"],["s-k","المحتملون","k"],["s-g","الإعدادات","g"]]):[["s-t","الرئيسية","t"],["s-c","راتبي","c"],["s-d","ستاند ودعاية","d"],["s-m","MSL","m"],["s-u","زبائني","u"],["s-k","المحتملون","k"]];
  var bd=0;
@@ -438,3 +438,21 @@ function adminPros(){
  list.forEach(function(x){var p=x.p,s=stc(p.status);
   h+='<div class="tli '+s+'"><div class="tc"><div class="tt"><b>'+esc(p.name)+'</b><span class="pill '+s+'">'+esc(p.status)+'</span></div><div class="meta"><span class="rb">'+esc(x.r.name)+'</span>'+(p.area?'<span>'+esc(p.area)+'</span>':'')+(p.ts?'<span>'+ago(p.ts)+'</span>':'')+'</div>'+(p.phone?'<a class="ph2" href="tel:'+esc(p.phone)+'">'+IC.ph+esc(p.phone)+'</a>':'')+(p.note?'<div class="nt">'+esc(p.note)+'</div>':'')+'<div class="acts">';
   PST.forEach(function(st){if(st!==p.status)h+='<button class="btn g sm" data-aps="'+x.ri+':'+x.pi+':'+st+'">'+(st==="مؤكد"?"تأكيد":st==="مرفوض"?"مرفوض":"رجوع لمحتمل")+'</button>'});
+  h+='<button class="btn g sm" data-apdel="'+x.ri+':'+x.pi+'">حذف</button></div></div></div>'});
+ return h+'</div>'}
+
+/* ---- manager: reps ---- */
+function adminHome(rp,plan){
+ var h='<h2>المندوبين</h2>'+qChips();
+ h+='<div class="chips">'+S.reps.map(function(r,i){return '<button class="chip" data-sel="'+i+'" aria-pressed="'+(i===SEL)+'">'+esc(r.name)+'</button>'}).join("")+'</div>';
+ h+=accH("newrep","+ مندوب جديد",'<div class="f3"><div><label>الاسم</label><input id="rn" placeholder="اسم المندوب"></div><div><label>الرمز</label><input id="rc" inputmode="numeric" placeholder="رمز رقمي"></div><button class="btn" id="addrep">إضافة</button></div><div class="mute" id="repErr" style="color:var(--bad);margin-top:6px"></div>',"",!S.reps.length);
+ if(!rp)return h+emptyH("u","ما فيه مندوبين. أضف أول مندوب من فوق.");
+ var pre="reps."+SEL+".plan."+S.cur,tt=0;plan.months.forEach(function(m){tt+=m.t});
+ h+='<div class="hero"><div class="mute">'+esc(rp.name)+' — هدف هذا الربع</div><div class="big">'+fm(tt)+'</div></div>';
+ var others=S.reps.map(function(r,i){return i===SEL?"":'<option value="'+i+'">'+esc(r.name)+'</option>'}).join("");
+ var b='<div class="f2">'+fld("reps."+SEL+".name",rp.name,"الاسم")+fld("reps."+SEL+".code",rp.code,"الرمز")+'</div>';
+ if(S.reps.length>1)b+='<div class="f3"><div><label>انسخ خطة هذا الربع من مندوب</label><select id="cpSel">'+others+'</select></div><span></span><button class="btn g" id="cpGo">نسخ</button></div>';
+ b+='<div style="margin-top:12px"><button class="btn g" data-delrep="'+SEL+'">حذف هذا المندوب</button></div>';
+ h+=accH("a-info","بيانات المندوب",b,esc(rp.name)+" · رمز "+esc(rp.code),false);
+ var mb='';plan.months.forEach(function(m,i){mb+='<div class="f2">'+fld(pre+".months."+i+".n",m.n,"الشهر")+fld(pre+".months."+i+".t",m.t,"الهدف","n")+'</div>'});
+ mb+='<h3 class="sec">الصور والإعلانات والـMSL: مكافأة وخصم</h3><div class="f2">'+fld(pre+".sp",plan.sp||0,"هدف صور الستاندات بالشهر","n")+fld(pre+".spPen",plan.spPen||0,"خصم عن كل صورة ناقصة (د.ع)","n")+fld(pre+".adT",plan.adT||0,"هدف طلبات الإعلان بالشهر","n")+fld(pre+".adPen",plan.adPen||0,"خصم عن كل إعلان ناقص (د.ع)","n")+fld(pre+".spBon",plan.spBon||0,"مكافأة عن كل صورة ستاند (د.ع)","n")+fld(pre+".adBon",plan.adBon||0,"مكافأة عن كل طلب إعلان (د.ع)","n")+fld(pre+".mslPen",mslPenOf(plan),"خصم عن كل كارتون MSL ناقص (د.ع)","n")+'</div>';
