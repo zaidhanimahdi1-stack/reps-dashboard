@@ -50,9 +50,10 @@
 <script src="config.js"></script>
 <script>document.write('<script src="'+window.KH_API+'?js=1"><\/script>')</script>
 <script src="js/claude-shim.js"></script>
+<script src="js/sync.js?v=3"></script>
 <script>
 /* app.js is stored in parts (repo file-size limits); joined here and run as ONE classic script, exactly like the original. */
-(function(){var P=["js/app.1.js?v=1","js/app.2.js?v=1","js/app.3.js?v=1"];
+(function(){var P=["js/app.1.js?v=3","js/app.2.js?v=3","js/app.3.js?v=3"];
 Promise.all(P.map(function(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.text()})})).then(function(t){var s=document.createElement("script");s.text=t.join("");document.body.appendChild(s)}).catch(function(){document.body.insertAdjacentHTML("beforeend",'<p style="padding:24px;text-align:center">تعذر تحميل التطبيق، حدّث الصفحة</p>')})})();
 </script>
 </body></html>
