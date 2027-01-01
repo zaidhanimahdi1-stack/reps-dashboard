@@ -1,21 +1,3 @@
-  h+='<button class="btn g sm" data-apdel="'+x.ri+':'+x.pi+'">حذف</button></div></div></div>'});
- return h+'</div>'}
-
-/* ---- manager: reps ---- */
-function adminHome(rp,plan){
- var h='<h2>المندوبين</h2>'+qChips();
- h+='<div class="chips">'+S.reps.map(function(r,i){return '<button class="chip" data-sel="'+i+'" aria-pressed="'+(i===SEL)+'">'+esc(r.name)+'</button>'}).join("")+'</div>';
- h+=accH("newrep","+ مندوب جديد",'<div class="f3"><div><label>الاسم</label><input id="rn" placeholder="اسم المندوب"></div><div><label>الرمز</label><input id="rc" inputmode="numeric" placeholder="رمز رقمي"></div><button class="btn" id="addrep">إضافة</button></div><div class="mute" id="repErr" style="color:var(--bad);margin-top:6px"></div>',"",!S.reps.length);
- if(!rp)return h+emptyH("u","ما فيه مندوبين. أضف أول مندوب من فوق.");
- var pre="reps."+SEL+".plan."+S.cur,tt=0;plan.months.forEach(function(m){tt+=m.t});
- h+='<div class="hero"><div class="mute">'+esc(rp.name)+' — هدف هذا الربع</div><div class="big">'+fm(tt)+'</div></div>';
- var others=S.reps.map(function(r,i){return i===SEL?"":'<option value="'+i+'">'+esc(r.name)+'</option>'}).join("");
- var b='<div class="f2">'+fld("reps."+SEL+".name",rp.name,"الاسم")+fld("reps."+SEL+".code",rp.code,"الرمز")+'</div>';
- if(S.reps.length>1)b+='<div class="f3"><div><label>انسخ خطة هذا الربع من مندوب</label><select id="cpSel">'+others+'</select></div><span></span><button class="btn g" id="cpGo">نسخ</button></div>';
- b+='<div style="margin-top:12px"><button class="btn g" data-delrep="'+SEL+'">حذف هذا المندوب</button></div>';
- h+=accH("a-info","بيانات المندوب",b,esc(rp.name)+" · رمز "+esc(rp.code),false);
- var mb='';plan.months.forEach(function(m,i){mb+='<div class="f2">'+fld(pre+".months."+i+".n",m.n,"الشهر")+fld(pre+".months."+i+".t",m.t,"الهدف","n")+'</div>'});
- mb+='<h3 class="sec">الصور والإعلانات والـMSL: مكافأة وخصم</h3><div class="f2">'+fld(pre+".sp",plan.sp||0,"هدف صور الستاندات بالشهر","n")+fld(pre+".spPen",plan.spPen||0,"خصم عن كل صورة ناقصة (د.ع)","n")+fld(pre+".adT",plan.adT||0,"هدف طلبات الإعلان بالشهر","n")+fld(pre+".adPen",plan.adPen||0,"خصم عن كل إعلان ناقص (د.ع)","n")+fld(pre+".spBon",plan.spBon||0,"مكافأة عن كل صورة ستاند (د.ع)","n")+fld(pre+".adBon",plan.adBon||0,"مكافأة عن كل طلب إعلان (د.ع)","n")+fld(pre+".mslPen",mslPenOf(plan),"خصم عن كل كارتون MSL ناقص (د.ع)","n")+'</div>';
  h+=accH("a-tg","الأهداف والخصومات",mb,"أهداف الأشهر وخصم الصور والإعلانات",false);
  var eb='<h3 class="sec" style="margin-top:0">بنزين الأشهر (يكتبه المدير فقط)</h3><div class="f2">'+plan.months.map(function(m,i){return fld(pre+".fuel."+i,(plan.fuel||[])[i]||0,"بنزين "+m.n+" (د.ع)","n")}).join("")+'</div><h3 class="sec">مصاريف شهرية ثابتة</h3>'+(rp.exp||[]).map(function(x,i){return '<div class="f3">'+fld("reps."+SEL+".exp."+i+".n",x.n,"البند")+fld("reps."+SEL+".exp."+i+".a",x.a,"المبلغ الشهري","n")+'<button class="btn g" data-delexp="'+i+'">حذف</button></div>'}).join("")+'<div style="margin-top:10px"><button class="btn" id="addexp">+ إضافة مصروف (بنزين، صيانة...)</button></div><div class="mute" style="margin-top:6px">يُضاف لراتب هذا المندوب كل شهر.</div>';
  h+=accH("a-ex","المصاريف التشغيلية",eb,(rp.exp||[]).length+" بند",false);
@@ -364,3 +346,33 @@ function adminHome(){
  h+=accH("g-p","نسبة العمولة والشرائح (لكل المندوبين مرة وحدة)",payAdmin(),"الثابت، النسبة، الشرائح",false);
  return h}
 function adminEdit(rp){var plan=planOf(rp,S.cur),pre="reps."+SEL+".plan."+S.cur,tt=0;plan.months.forEach(function(m){tt+=m.t});
+ var h='<div style="display:flex;justify-content:space-between;align-items:center"><h2>'+esc(rp.name)+'</h2><button class="btn g sm" data-back="1">رجوع</button></div>'+qChips();
+ h+='<div class="hero"><div class="mute">هدف هذا الربع</div><div class="big">'+fm(tt)+'</div></div>';
+ var others=S.reps.map(function(r,i){return i===SEL?"":'<option value="'+i+'">'+esc(r.name)+'</option>'}).join("");
+ var b='<div class="f2">'+fld("reps."+SEL+".name",rp.name,"الاسم")+fld("reps."+SEL+".code",rp.code,"الرمز")+'</div>';
+ b+='<label class="lbl" for="supSel">الصلاحية</label><select id="supSel"><option value="0"'+(rp.sup?'':' selected')+'>مندوب عادي</option><option value="1"'+(rp.sup?' selected':'')+'>مدير مندوبين (يكدر يضيف مبيعات الكل)</option></select>';
+ if(S.reps.length>1)b+='<div class="f3"><div><label>انسخ خطة هذا الربع من مندوب</label><select id="cpSel">'+others+'</select></div><span></span><button class="btn g" id="cpGo">نسخ</button></div>';
+ b+='<h3 class="sec">نظام الراتب</h3>'+repPayBox(rp)+'<div style="margin-top:14px"><button class="btn g" data-delrep="'+SEL+'">حذف هذا المندوب</button></div>';
+ h+=accH("a-info","بيانات المندوب والراتب",b,(rp.pay&&rp.pay.custom?"نظام راتب خاص":"نفس نظام الباقين"),false);
+ var mb='';plan.months.forEach(function(m,i){mb+='<div class="f2">'+fld(pre+".months."+i+".n",m.n,"الشهر")+fld(pre+".months."+i+".t",m.t,"الهدف","n")+'</div>'});
+ mb+='<h3 class="sec">بنزين الأشهر (تضيفه أنت للراتب)</h3><div class="f2">'+plan.months.map(function(m,i){return fld(pre+".fuel."+i,(plan.fuel||[])[i]||0,"بنزين "+m.n+" (د.ع)","n")}).join("")+'</div>';
+ mb+='<h3 class="sec">الصور والإعلانات والـMSL: مكافأة وخصم</h3><div class="f2">'+fld(pre+".sp",plan.sp||0,"هدف صور الستاندات بالشهر","n")+fld(pre+".spPen",plan.spPen||0,"خصم عن كل صورة ناقصة (د.ع)","n")+fld(pre+".adT",plan.adT||0,"هدف طلبات الإعلان بالشهر","n")+fld(pre+".adPen",plan.adPen||0,"خصم عن كل إعلان ناقص (د.ع)","n")+fld(pre+".spBon",plan.spBon||0,"مكافأة عن كل صورة ستاند (د.ع)","n")+fld(pre+".adBon",plan.adBon||0,"مكافأة عن كل طلب إعلان (د.ع)","n")+fld(pre+".mslPen",mslPenOf(plan),"خصم عن كل كارتون MSL ناقص (د.ع)","n")+'</div>';
+ h+=accH("a-tg","الأهداف والبنزين والمكافآت",mb,"أهداف الأشهر، البنزين، المكافآت والخصومات",true);
+ h+=accH("a-cu","زبائن المندوب (إكسل)",custAdmin(rp),(rp.cust||[]).length+" زبون",false);
+ KINDS.forEach(function(k){h+=accH("a-"+k,KNAME[k],itemsEdit(k,pre,plan[k]),plan[k].length+" عنصر",false)});
+ return h}
+function adminSet(){
+ var h='<h2>الإعدادات</h2>'+qChips();
+ h+=accH("g-q","الأرباع",'<div class="f3"><div><label>ربع جديد</label><input id="nq" placeholder="مثال: الربع 1 / 2027"></div><span></span><button class="btn" id="anq">إضافة</button></div><div class="mute">ينسخ خطة كل مندوب من الربع الحالي كنقطة بداية.</div><div class="f3" style="margin-top:14px"><div><label>اسم الربع الحالي</label><input id="qn" value="'+esc(S.cur)+'"></div><button class="btn" id="rnq">حفظ الاسم</button><button class="btn g" id="dq">حذف الربع</button></div><div class="mute" id="qErr" style="color:var(--bad);margin-top:6px"></div>',esc(S.cur),false);
+ h+=accH("g-ann","إعلان للمندوبين",annAdmin(),(S.anns&&S.anns.length)?S.anns.length+" إعلان":"ما فيه إعلان",!(S.anns&&S.anns.length));
+ h+=accH("g-gift","الهدايا الشهرية (عجلة الحظ)",giftAdmin(),(+S.gift.thr?fm(+S.gift.thr):"ما انحدد رقم")+" · "+giftItems().length+" هدية",false);
+ h+=accH("g-w","واتساب المدير ورمز الدخول",fld("mgrPhone",S.mgrPhone,"رقم واتساب المدير (بصيغة دولية بدون +، مثال 9647701234567)")+'<div style="height:10px"></div>'+fld("grpLink",S.grpLink,"رابط مجموعة واتساب للمندوبين (للدردشة بينهم)")+'<div class="mute" style="margin:4px 0 10px">رسائل المندوبين (المحتملين والتقارير) تنفتح مباشرة على هذا الرقم.</div>'+fld("pin",S.pin,"رمز دخول المدير"),S.mgrPhone?esc(S.mgrPhone):"ما انحدد رقم بعد",!S.mgrPhone);
+ return h}
+/* sales tab: import + whatsapp fallback */
+var _salesAdmin=salesAdmin;
+salesAdmin=function(){var h=_salesAdmin();
+ if(LASTSALES)h+='<a class="btn wa" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="'+waBase()+encodeURIComponent(LASTSALES)+'">أرسل نفس المبيعات للمدير بواتساب (إذا ما انحفظت)</a>';
+ if(ADMIN)h+=accH("simp","استيراد مبيعات من رسالة",'<div class="mute" style="margin-bottom:6px">الصق رسالة مدير المندوبين (سطر لكل مندوب: الاسم: المبلغ، وفيها التاريخ).</div><textarea id="simp" rows="5"></textarea><button class="btn g" id="simpGo" style="margin-top:8px;width:100%">استيراد</button>',"",false);
+ return h};
+function importSales(text){var d=(text.match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||VD||todayStr(),n=0;
+ text.split(/\r?\n/).forEach(function(l){var m=l.match(/^\s*(.+?)\s*[:：]\s*([\d,٬.]+)\s*$/);if(!m)return;var nm=m[1].trim().toLowerCase(),v=+m[2].replace(/[,٬]/g,"");
