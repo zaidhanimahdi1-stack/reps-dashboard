@@ -1,33 +1,3 @@
- var h='<div style="display:flex;justify-content:space-between;align-items:center"><h2>'+esc(rp.name)+'</h2><button class="btn g sm" data-back="1">رجوع</button></div>'+qChips();
- h+='<div class="hero"><div class="mute">هدف هذا الربع</div><div class="big">'+fm(tt)+'</div></div>';
- var others=S.reps.map(function(r,i){return i===SEL?"":'<option value="'+i+'">'+esc(r.name)+'</option>'}).join("");
- var b='<div class="f2">'+fld("reps."+SEL+".name",rp.name,"الاسم")+fld("reps."+SEL+".code",rp.code,"الرمز")+'</div>';
- b+='<label class="lbl" for="supSel">الصلاحية</label><select id="supSel"><option value="0"'+(rp.sup?'':' selected')+'>مندوب عادي</option><option value="1"'+(rp.sup?' selected':'')+'>مدير مندوبين (يكدر يضيف مبيعات الكل)</option></select>';
- if(S.reps.length>1)b+='<div class="f3"><div><label>انسخ خطة هذا الربع من مندوب</label><select id="cpSel">'+others+'</select></div><span></span><button class="btn g" id="cpGo">نسخ</button></div>';
- b+='<h3 class="sec">نظام الراتب</h3>'+repPayBox(rp)+'<div style="margin-top:14px"><button class="btn g" data-delrep="'+SEL+'">حذف هذا المندوب</button></div>';
- h+=accH("a-info","بيانات المندوب والراتب",b,(rp.pay&&rp.pay.custom?"نظام راتب خاص":"نفس نظام الباقين"),false);
- var mb='';plan.months.forEach(function(m,i){mb+='<div class="f2">'+fld(pre+".months."+i+".n",m.n,"الشهر")+fld(pre+".months."+i+".t",m.t,"الهدف","n")+'</div>'});
- mb+='<h3 class="sec">بنزين الأشهر (تضيفه أنت للراتب)</h3><div class="f2">'+plan.months.map(function(m,i){return fld(pre+".fuel."+i,(plan.fuel||[])[i]||0,"بنزين "+m.n+" (د.ع)","n")}).join("")+'</div>';
- mb+='<h3 class="sec">الصور والإعلانات والـMSL: مكافأة وخصم</h3><div class="f2">'+fld(pre+".sp",plan.sp||0,"هدف صور الستاندات بالشهر","n")+fld(pre+".spPen",plan.spPen||0,"خصم عن كل صورة ناقصة (د.ع)","n")+fld(pre+".adT",plan.adT||0,"هدف طلبات الإعلان بالشهر","n")+fld(pre+".adPen",plan.adPen||0,"خصم عن كل إعلان ناقص (د.ع)","n")+fld(pre+".spBon",plan.spBon||0,"مكافأة عن كل صورة ستاند (د.ع)","n")+fld(pre+".adBon",plan.adBon||0,"مكافأة عن كل طلب إعلان (د.ع)","n")+fld(pre+".mslPen",mslPenOf(plan),"خصم عن كل كارتون MSL ناقص (د.ع)","n")+'</div>';
- h+=accH("a-tg","الأهداف والبنزين والمكافآت",mb,"أهداف الأشهر، البنزين، المكافآت والخصومات",true);
- h+=accH("a-cu","زبائن المندوب (إكسل)",custAdmin(rp),(rp.cust||[]).length+" زبون",false);
- KINDS.forEach(function(k){h+=accH("a-"+k,KNAME[k],itemsEdit(k,pre,plan[k]),plan[k].length+" عنصر",false)});
- return h}
-function adminSet(){
- var h='<h2>الإعدادات</h2>'+qChips();
- h+=accH("g-q","الأرباع",'<div class="f3"><div><label>ربع جديد</label><input id="nq" placeholder="مثال: الربع 1 / 2027"></div><span></span><button class="btn" id="anq">إضافة</button></div><div class="mute">ينسخ خطة كل مندوب من الربع الحالي كنقطة بداية.</div><div class="f3" style="margin-top:14px"><div><label>اسم الربع الحالي</label><input id="qn" value="'+esc(S.cur)+'"></div><button class="btn" id="rnq">حفظ الاسم</button><button class="btn g" id="dq">حذف الربع</button></div><div class="mute" id="qErr" style="color:var(--bad);margin-top:6px"></div>',esc(S.cur),false);
- h+=accH("g-ann","إعلان للمندوبين",annAdmin(),(S.anns&&S.anns.length)?S.anns.length+" إعلان":"ما فيه إعلان",!(S.anns&&S.anns.length));
- h+=accH("g-gift","الهدايا الشهرية (عجلة الحظ)",giftAdmin(),(+S.gift.thr?fm(+S.gift.thr):"ما انحدد رقم")+" · "+giftItems().length+" هدية",false);
- h+=accH("g-w","واتساب المدير ورمز الدخول",fld("mgrPhone",S.mgrPhone,"رقم واتساب المدير (بصيغة دولية بدون +، مثال 9647701234567)")+'<div style="height:10px"></div>'+fld("grpLink",S.grpLink,"رابط مجموعة واتساب للمندوبين (للدردشة بينهم)")+'<div class="mute" style="margin:4px 0 10px">رسائل المندوبين (المحتملين والتقارير) تنفتح مباشرة على هذا الرقم.</div>'+fld("pin",S.pin,"رمز دخول المدير"),S.mgrPhone?esc(S.mgrPhone):"ما انحدد رقم بعد",!S.mgrPhone);
- return h}
-/* sales tab: import + whatsapp fallback */
-var _salesAdmin=salesAdmin;
-salesAdmin=function(){var h=_salesAdmin();
- if(LASTSALES)h+='<a class="btn wa" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="'+waBase()+encodeURIComponent(LASTSALES)+'">أرسل نفس المبيعات للمدير بواتساب (إذا ما انحفظت)</a>';
- if(ADMIN)h+=accH("simp","استيراد مبيعات من رسالة",'<div class="mute" style="margin-bottom:6px">الصق رسالة مدير المندوبين (سطر لكل مندوب: الاسم: المبلغ، وفيها التاريخ).</div><textarea id="simp" rows="5"></textarea><button class="btn g" id="simpGo" style="margin-top:8px;width:100%">استيراد</button>',"",false);
- return h};
-function importSales(text){var d=(text.match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||VD||todayStr(),n=0;
- text.split(/\r?\n/).forEach(function(l){var m=l.match(/^\s*(.+?)\s*[:：]\s*([\d,٬.]+)\s*$/);if(!m)return;var nm=m[1].trim().toLowerCase(),v=+m[2].replace(/[,٬]/g,"");
   var r=S.reps.filter(function(x){return x.name.trim().toLowerCase()===nm})[0];if(r&&v>0){if(!r.sales)r.sales=[];r.sales.push({id:"s"+Date.now()+n,q:S.cur,m:VM,d:d,a:v});n++}});return n}
 /* listeners */
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button,a");
@@ -179,7 +149,7 @@ function areaSel(id,val){var h='<input id="'+id+'" list="dl-'+id+'" data-areain=
  (S.areas||[]).forEach(function(g){g.a.forEach(function(a){h+='<option value="'+esc(a)+'" label="'+esc(g.g)+'"></option>'})});
  return h+'</datalist>'}
 function uniqArea(v){var k=nk(v),m=[];if(k.length<2)return"";Object.keys(aIdx()).forEach(function(x){if(x.indexOf(k)>-1)m.push(aIdx()[x])});return m.length===1?m[0]:""}
-function fixAreaIn(el){if(!el)return true;var v=el.value.trim();if(!v)return true;var c=canonArea(v)||uniqArea(v);if(c){el.value=c;return true}el.value="";toast("المنطقة لازم تكون من القائمة");return false}
+function fixAreaIn(el){if(!el)return true;var v=el.value.trim();if(!v)return true;var c=canonArea(v)||uniqArea(v);if(c){el.value=c;return true}if(el.id==="pa")return true;el.value="";toast("المنطقة لازم تكون من القائمة");return false}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button");if(!b)return;
  if(b.id==="cAdd")fixAreaIn($("ca"));if(b.id==="pAdd")fixAreaIn($("pa"))},true);
 document.addEventListener("change",function(e){var t=e.target;if(t&&t.dataset&&t.dataset.areain)fixAreaIn(t)});
@@ -195,7 +165,7 @@ var _sa8=salesAdmin;salesAdmin=function(){var h=_sa8();if(!ADMIN&&canSales())h+=
 /* prospects: prompt + banner */
 var _gp8=getPros;getPros=function(){var a=_gp8();a.forEach(function(p){if(p.status==="غير مهتم")p.status="مرفوض"});return a};
 function sentPrompt(id){var rp=myRep(),p=getPros().filter(function(x){return x.id===id})[0];if(!p||!rp)return;
- $("wh").innerHTML='<div class="whc"><button class="ib" id="whx" aria-label="إغلاق" style="position:absolute;top:10px;inset-inline-start:10px;background:var(--line);color:var(--ink);font-size:22px">×</button><h2>انحفظ الزبون ✓</h2><div style="margin:6px 0"><b>'+esc(p.name)+'</b>'+(p.area?' — '+esc(p.area):'')+'</div><div class="mute" style="margin-bottom:12px">باقي خطوة وحدة: أرسله للمدير حتى يوصله.</div><a class="btn wa" data-snd="'+id+'" target="_blank" rel="noopener" style="width:100%" href="'+waBase()+encodeURIComponent(pText(rp,[p]))+'">أرسل للمدير هسة (واتساب)</a><button class="btn g" id="whx2" style="width:100%;margin-top:8px">لاحقاً</button></div>';$("wh").hidden=false}
+ $("wh").innerHTML='<div class="whc"><button class="ib" id="whx" aria-label="إغلاق" style="position:absolute;top:10px;inset-inline-start:10px;background:var(--line);color:var(--ink);font-size:22px">×</button><h2>انحفظ الزبون ✓</h2><div style="margin:6px 0"><b>'+esc(p.name)+'</b>'+(p.area?' — '+esc(p.area):'')+'</div><div class="mute" style="margin-bottom:12px">'+(window.KHS&&KHS.enabled?"وصل للمدير تلقائياً. تكدر تنبهه بالواتساب إذا تريد.":"باقي خطوة وحدة: أرسله للمدير حتى يوصله.")+'</div><a class="btn wa" data-snd="'+id+'" target="_blank" rel="noopener" style="width:100%" href="'+waBase()+encodeURIComponent(pText(rp,[p]))+'">'+(window.KHS&&KHS.enabled?"نبّه المدير بالواتساب (اختياري)":"أرسل للمدير هسة (واتساب)")+'</a><button class="btn g" id="whx2" style="width:100%;margin-top:8px">لاحقاً</button></div>';$("wh").hidden=false}
 function unsentBanner(){var n=unsentN(),rp=myRep();if(!n||!rp)return"";return '<a class="btn wa" data-snd="all" target="_blank" rel="noopener" style="width:100%;margin-bottom:12px;background:#e0a82e;color:#0a293b;text-align:center" href="'+waBase()+encodeURIComponent(pText(rp))+'">⚠ عندك '+n+' زبون محتمل ما انرسل للمدير — اضغط للإرسال</a>'}
 var _rh8=repHome;repHome=function(rp,plan){return unsentBanner()+_rh8(rp,plan)};
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button,a");if(!b)return;
@@ -273,12 +243,12 @@ function doLogin(){var nm=nk($("ln").value),v=dg($("li").value.trim());
 document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
  if(b.dataset.sq&&ME){var a1=b.dataset.sq.split(":"),k1="msl:"+QK()+":"+MI+":"+a1[0],c1=+chk(k1)||0,i1=+a1[1];chk(k1,c1===i1+1?i1:i1+1);render();return}
  if(b.dataset.mp&&ME){var a2=b.dataset.mp.split(":"),k2="msl:"+QK()+":"+MI+":"+a2[0];chk(k2,Math.max(0,(+chk(k2)||0)+(+a2[1])));render();return}
- if(b.dataset.dph&&ME){idbDel(+b.dataset.dph,function(){refreshPH(render)});return}
+ if(b.dataset.dph&&ME){var dr0=PH.filter(function(x){return x.id===+b.dataset.dph})[0];if(dr0&&dr0.sid&&window.KHS&&KHS.delPhoto)KHS.delPhoto(dr0.sid);idbDel(+b.dataset.dph,function(){refreshPH(render)});return}
  if(b.id==="adSave"&&ME){var sh=$("adshop").value.trim(),w=$("adw").value.trim(),hh=$("adh").value.trim(),nt=$("adnote").value.trim();
   if(!AD_TMP&&!w&&!hh&&!sh){$("adMsg").textContent="اكتب المحل والقياسات أو التقط صورة";return}
   var im=AD_TMP;AD_TMP=null;clearDraft(["adshop","adw","adh","adnote"]);addPhoto({kind:"ad",shop:sh,w:w,h:hh,note:nt,img:im||""});return}
  if(b.id==="shareRep"&&ME){shareReport();return}
- if(b.id==="pAdd"&&ME){var nm=$("pn").value.trim();if(!nm){$("pMsg").textContent="اكتب اسم الزبون";return}if(!$("pa").value){$("pMsg").textContent="اختر المنطقة من القائمة";return}
+ if(b.id==="pAdd"&&ME){var nm=$("pn").value.trim();if(!nm){$("pMsg").textContent="اكتب اسم الزبون";return}if(!$("pa").value){$("pMsg").textContent="اكتب المنطقة";return}
   var ar=getPros();ar.unshift({id:"p"+Date.now(),name:nm,phone:normPhone($("pp").value),area:$("pa").value.trim(),note:$("pnote").value.trim(),status:"محتمل",ts:Date.now(),sent:false});setPros(ar);clearDraft(["pn","pp","pa","pnote"]);OPEN.newpros=false;render();sentPrompt(ar[0].id);return}
  if(b.dataset.pst&&ME){var pa=b.dataset.pst.split(":"),ar2=getPros();ar2.forEach(function(p){if(p.id===pa[0]){p.status=pa[1];p.sent=false}});setPros(ar2);render();return}
  if(b.dataset.pdel&&ME){setPros(getPros().filter(function(p){return p.id!==b.dataset.pdel}));render();return}
